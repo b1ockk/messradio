@@ -22,6 +22,7 @@ class MessageSink(Protocol):
 
     async def emit(self, message: OnChainMessage) -> None:
         """Deliver one message."""
+        ...
 
 
 class StreamSink:

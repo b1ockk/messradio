@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Mapping
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 from web3 import AsyncWeb3, Web3, WebSocketProvider
 from web3.middleware import ExtraDataToPOAMiddleware
@@ -19,21 +19,27 @@ class ChainClient(Protocol):
 
     async def latest_block(self) -> int:
         """Return the current head height."""
+        ...
 
     async def get_block(self, number: int) -> tuple[TransactionView, ...]:
         """Return every transaction in block ``number``."""
+        ...
 
     async def has_code(self, address: str) -> bool:
         """Return True when ``address`` has contract code."""
+        ...
 
     async def subscribe_new_heads(self) -> None:
         """Open the socket and subscribe to ``newHeads``."""
+        ...
 
     async def next_head(self) -> int:
         """Wait for the next subscribed block number."""
+        ...
 
     async def aclose(self) -> None:
         """Close the websocket."""
+        ...
 
 
 class Web3ChainClient:
@@ -45,7 +51,7 @@ class Web3ChainClient:
 
     def __init__(self, rpc_url: str) -> None:
         self._rpc_url = rpc_url
-        self._w3: AsyncWeb3 | None = None
+        self._w3: AsyncWeb3[WebSocketProvider] | None = None
         self._provider: WebSocketProvider | None = None
         self._handler_task: asyncio.Task[None] | None = None
         self._heads: asyncio.Queue[int] = asyncio.Queue()
@@ -110,8 +116,21 @@ class Web3ChainClient:
     async def get_block(self, number: int) -> tuple[TransactionView, ...]:
         """Return full transactions for one block."""
         block = await self._w3_or_raise().eth.get_block(number, full_transactions=True)
-        block_number = int(block["number"])
-        return tuple(transaction_from_rpc(tx, block_number) for tx in block["transactions"])
+
+        # Header fields are optional in the type stubs.
+        # full_transactions=True still returns tx objects at runtime.
+        raw_number = block.get("number")
+        raw_txs = block.get("transactions")
+        if raw_number is None or raw_txs is None:
+            raise RuntimeError(f"block {number} has no transaction list")
+
+        block_number = int(raw_number)
+        views: list[TransactionView] = []
+        for tx in raw_txs:
+            if isinstance(tx, (bytes, bytearray)):
+                continue
+            views.append(transaction_from_rpc(cast(Mapping[str, Any], tx), block_number))
+        return tuple(views)
 
     async def has_code(self, address: str) -> bool:
         """Return True when ``address`` has code. Results are cached."""
@@ -179,7 +198,7 @@ class Web3ChainClient:
         except (asyncio.CancelledError, Exception):
             return
 
-    def _w3_or_raise(self) -> AsyncWeb3:
+    def _w3_or_raise(self) -> AsyncWeb3[WebSocketProvider]:
         if self._w3 is None:
             raise ConnectionError("websocket is not connected")
         return self._w3

@@ -3,7 +3,7 @@
 import asyncio
 import logging
 
-from eth_abi import encode
+from eth_abi.abi import encode
 
 from messradio.radio import Radio
 from messradio.strategies import build_detector

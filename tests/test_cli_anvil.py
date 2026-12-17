@@ -143,7 +143,7 @@ def _popen(args: list[str], **kwargs: Any) -> subprocess.Popen[str]:
     return subprocess.Popen(args, start_new_session=True, **kwargs)
 
 
-def _stop(proc: subprocess.Popen | None) -> None:
+def _stop(proc: subprocess.Popen[str] | None) -> None:
     if proc is None or proc.poll() is not None:
         return
     os.killpg(proc.pid, signal.SIGTERM)

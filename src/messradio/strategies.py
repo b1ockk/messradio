@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from eth_abi import decode
+from eth_abi.abi import decode
 from eth_abi.exceptions import DecodingError
 
 from messradio.models import TransactionView
@@ -17,6 +17,7 @@ class MessageStrategy(Protocol):
 
     def extract(self, tx: TransactionView) -> str | None:
         """Return the memo text, or None when this strategy does not match."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)

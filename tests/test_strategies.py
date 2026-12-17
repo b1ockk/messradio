@@ -1,6 +1,6 @@
 """Tests for plaintext and ABI-string classification."""
 
-from eth_abi import encode
+from eth_abi.abi import encode
 
 from messradio.strategies import AbiStringStrategy, Detector, PlaintextStrategy, build_detector
 from messradio.text import TextPolicy

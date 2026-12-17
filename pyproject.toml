@@ -20,6 +20,11 @@ dev = [
     "pytest>=8.0",
 ]
 
+[tool.basedpyright]
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
