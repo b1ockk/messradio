@@ -33,7 +33,7 @@ def test_consume_keeps_plaintext_and_abi_but_not_normal_calls() -> None:
         )
         empty = make_tx(b"", tx_hash="0x" + "03" * 32, block_number=1)
         abi = make_tx(
-            b"\x11\x22\x33\x44" + encode(["string"], ["hello abi"]),
+            b"\x11\x22\x33\x44" + encode(["string"], ["hello abi from b1ockk messradio"]),
             tx_hash="0x" + "04" * 32,
             block_number=1,
         )
@@ -45,7 +45,7 @@ def test_consume_keeps_plaintext_and_abi_but_not_normal_calls() -> None:
         assert cursor == 1
         assert [(item.kind, item.text) for item in sink.items] == [
             ("plaintext", "gm from b1ockk messradio"),
-            ("abi_string", "hello abi"),
+            ("abi_string", "hello abi from b1ockk messradio"),
         ]
 
     asyncio.run(scenario())
@@ -58,7 +58,7 @@ def test_plaintext_to_contract_is_dropped_until_the_gate_is_off() -> None:
         client.blocks[1] = (
             make_tx("gm from b1ockk messradio".encode(), tx_hash="0x" + "11" * 32),
             make_tx(
-                b"\x11\x22\x33\x44" + encode(["string"], ["board"]),
+                b"\x11\x22\x33\x44" + encode(["string"], ["board message from messradio"]),
                 tx_hash="0x" + "22" * 32,
             ),
         )
@@ -66,7 +66,7 @@ def test_plaintext_to_contract_is_dropped_until_the_gate_is_off() -> None:
         gated = ListSink()
         radio = _radio([(chain(), client)], gated, requires_eoa=True)
         await radio.consume_new_blocks(chain(), client, cursor=0)
-        assert [(item.kind, item.text) for item in gated.items] == [("abi_string", "board")]
+        assert [(item.kind, item.text) for item in gated.items] == [("abi_string", "board message from messradio")]
 
         opened = ListSink()
         radio_open = _radio([(chain(), client)], opened, requires_eoa=False)
@@ -81,7 +81,7 @@ def test_reorg_does_not_print_the_same_hash_twice() -> None:
         client = FakeChain()
         sink = ListSink()
         radio = _radio([(chain(), client)], sink)
-        client.blocks[1] = (make_tx("gm".encode(), tx_hash="0x" + "33" * 32),)
+        client.blocks[1] = (make_tx("gm from b1ockk messradio".encode(), tx_hash="0x" + "33" * 32),)
         client.head = 1
         cursor = await radio.consume_new_blocks(chain(), client, cursor=0)
         client.head = 0
@@ -89,7 +89,7 @@ def test_reorg_does_not_print_the_same_hash_twice() -> None:
         client.head = 1
         cursor = await radio.consume_new_blocks(chain(), client, cursor)
         assert cursor == 1
-        assert [item.text for item in sink.items] == ["gm"]
+        assert [item.text for item in sink.items] == ["gm from b1ockk messradio"]
 
     asyncio.run(scenario())
 
@@ -101,12 +101,16 @@ def test_start_block_skips_earlier_blocks() -> None:
         selected = chain(start_block=2)
         radio = _radio([(selected, client)], sink)
         client.head = 2
-        client.blocks[1] = (make_tx("old memo".encode(), tx_hash="0x" + "44" * 32, block_number=1),)
-        client.blocks[2] = (make_tx("new memo".encode(), tx_hash="0x" + "55" * 32, block_number=2),)
+        client.blocks[1] = (
+            make_tx("old memo from b1ockk radio".encode(), tx_hash="0x" + "44" * 32, block_number=1),
+        )
+        client.blocks[2] = (
+            make_tx("new memo from b1ockk radio".encode(), tx_hash="0x" + "55" * 32, block_number=2),
+        )
         cursor = await radio.opening_cursor(selected, client)
         cursor = await radio.consume_new_blocks(selected, client, cursor)
         assert cursor == 2
-        assert [item.text for item in sink.items] == ["new memo"]
+        assert [item.text for item in sink.items] == ["new memo from b1ockk radio"]
 
     asyncio.run(scenario())
 
@@ -117,7 +121,9 @@ def test_run_skips_history_and_prints_only_new_blocks() -> None:
         sink = ListSink()
         radio = _radio([(chain(), client)], sink, reconnect=0.05)
         client.head = 1
-        client.blocks[1] = (make_tx("old memo".encode(), tx_hash="0x" + "66" * 32, block_number=1),)
+        client.blocks[1] = (
+            make_tx("old memo from b1ockk radio".encode(), tx_hash="0x" + "66" * 32, block_number=1),
+        )
         stop = asyncio.Event()
         ready = asyncio.Event()
         task = asyncio.create_task(radio.run(stop, on_ready=lambda _name, _head: ready.set()))
@@ -126,12 +132,14 @@ def test_run_skips_history_and_prints_only_new_blocks() -> None:
         assert client.subscribed
         assert sink.items == []
 
-        client.blocks[2] = (make_tx("new memo".encode(), tx_hash="0x" + "77" * 32, block_number=2),)
+        client.blocks[2] = (
+            make_tx("new memo from b1ockk radio".encode(), tx_hash="0x" + "77" * 32, block_number=2),
+        )
         client.push_head(2)
         await wait_until(lambda: len(sink.items) == 1)
         stop.set()
         await task
-        assert [item.text for item in sink.items] == ["new memo"]
+        assert [item.text for item in sink.items] == ["new memo from b1ockk radio"]
 
     asyncio.run(scenario())
 
@@ -141,7 +149,7 @@ def test_failed_emit_is_retried_on_the_next_pass() -> None:
         client = FakeChain()
         sink = _FlakySink()
         radio = _radio([(chain(), client)], sink)
-        client.blocks[1] = (make_tx("gm".encode(), tx_hash="0x" + "99" * 32),)
+        client.blocks[1] = (make_tx("gm from b1ockk messradio".encode(), tx_hash="0x" + "99" * 32),)
         client.head = 1
         try:
             await radio.consume_new_blocks(chain(), client, 0)
@@ -151,7 +159,7 @@ def test_failed_emit_is_retried_on_the_next_pass() -> None:
             raise AssertionError("expected the first emit to fail")
 
         await radio.consume_new_blocks(chain(), client, 0)
-        assert [item.text for item in sink.items] == ["gm"]
+        assert [item.text for item in sink.items] == ["gm from b1ockk messradio"]
 
     asyncio.run(scenario())
 
@@ -171,9 +179,9 @@ def test_one_chain_error_does_not_stop_the_other() -> None:
 
         task = asyncio.create_task(radio.run(stop, on_ready=on_ready))
         await asyncio.wait_for(ready.wait(), 2)
-        good.blocks[1] = (make_tx("alive".encode(), tx_hash="0x" + "88" * 32),)
+        good.blocks[1] = (make_tx("alive message from messradio".encode(), tx_hash="0x" + "88" * 32),)
         good.push_head(1)
-        await wait_until(lambda: [item.text for item in sink.items] == ["alive"])
+        await wait_until(lambda: [item.text for item in sink.items] == ["alive message from messradio"])
         stop.set()
         await task
 
@@ -200,15 +208,19 @@ def test_block_height_is_logged_once_per_cooldown(caplog) -> None:
             height_interval=10,
             clock=lambda: now["t"],
         )
-        client.blocks[1] = (make_tx(b"one", tx_hash="0x" + "01" * 32, block_number=1),)
-        client.blocks[2] = (make_tx(b"two", tx_hash="0x" + "02" * 32, block_number=2),)
-        client.blocks[3] = (make_tx(b"three", tx_hash="0x" + "03" * 32, block_number=3),)
+        client.blocks[1] = (make_tx(b"one message from messradio", tx_hash="0x" + "01" * 32, block_number=1),)
+        client.blocks[2] = (make_tx(b"two message from messradio", tx_hash="0x" + "02" * 32, block_number=2),)
+        client.blocks[3] = (make_tx(b"three message from messradio", tx_hash="0x" + "03" * 32, block_number=3),)
         with caplog.at_level(logging.INFO, logger="messradio.radio"):
             await radio.advance_to(chain(), client, 0, 1)
             await radio.advance_to(chain(), client, 1, 2)
             now["t"] = 10
             await radio.advance_to(chain(), client, 2, 3)
-        assert [item.text for item in sink.items] == ["one", "two", "three"]
+        assert [item.text for item in sink.items] == [
+            "one message from messradio",
+            "two message from messradio",
+            "three message from messradio",
+        ]
 
     asyncio.run(scenario())
     heights = [record.message for record in caplog.records if record.message.startswith("chain anvil block ")]

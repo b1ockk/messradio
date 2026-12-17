@@ -25,8 +25,8 @@ def test_plaintext_ignores_empty_creation_and_abi() -> None:
 
 
 def test_abi_string_matches_one_string_argument() -> None:
-    tx = make_tx(b"\x11\x22\x33\x44" + encode(["string"], ["hello abi"]))
-    assert AbiStringStrategy(POLICY).extract(tx) == "hello abi"
+    tx = make_tx(b"\x11\x22\x33\x44" + encode(["string"], ["hello abi from b1ockk messradio"]))
+    assert AbiStringStrategy(POLICY).extract(tx) == "hello abi from b1ockk messradio"
 
 
 def test_abi_string_rejects_extra_arguments_and_token_transfers() -> None:
@@ -45,11 +45,14 @@ def test_detector_labels_the_matching_strategy() -> None:
     detector = build_detector(("plaintext", "abi_string"), POLICY)
     plain = detector.detect(make_tx("gm from b1ockk messradio".encode(), tx_hash="0x" + "01" * 32))
     abi = detector.detect(
-        make_tx(b"\x11\x22\x33\x44" + encode(["string"], ["hello abi"]), tx_hash="0x" + "02" * 32)
+        make_tx(
+            b"\x11\x22\x33\x44" + encode(["string"], ["hello abi from b1ockk messradio"]),
+            tx_hash="0x" + "02" * 32,
+        )
     )
     normal = detector.detect(make_tx(_transfer_calldata(), tx_hash="0x" + "03" * 32))
     assert plain is not None and plain.kind == "plaintext" and plain.text == "gm from b1ockk messradio"
-    assert abi is not None and abi.kind == "abi_string" and abi.text == "hello abi"
+    assert abi is not None and abi.kind == "abi_string" and abi.text == "hello abi from b1ockk messradio"
     assert normal is None
 
 
@@ -69,8 +72,8 @@ def test_unknown_strategy_raises() -> None:
 
 def test_detector_can_take_an_explicit_list() -> None:
     detector = Detector([PlaintextStrategy(POLICY)])
-    found = detector.detect(make_tx("gm".encode()))
-    assert found is not None and found.text == "gm"
+    found = detector.detect(make_tx("gm from b1ockk messradio".encode()))
+    assert found is not None and found.text == "gm from b1ockk messradio"
 
 
 def _transfer_calldata() -> bytes:

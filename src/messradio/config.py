@@ -63,7 +63,7 @@ def load_config(path: Path) -> AppConfig:
     # Chain tables are required. Every other key has a default.
     chains = _chains(data.get("chains"))
     policy = TextPolicy(
-        min_chars=_as_int(data, "min_chars", 1),
+        min_chars=_as_int(data, "min_chars", 21),
         min_letters=_as_int(data, "min_letters", 1),
         max_chars=_as_int(data, "max_chars", 32768),
         printable_ratio=_as_float(data, "printable_ratio", 0.98),

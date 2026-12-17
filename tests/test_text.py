@@ -3,11 +3,14 @@
 from messradio.text import TextPolicy, is_human_text
 
 
-def test_short_memo_and_cjk_pass() -> None:
+def test_text_of_twenty_characters_or_fewer_is_dropped() -> None:
     policy = TextPolicy()
-    assert is_human_text("gm", policy)
-    assert is_human_text("链上消息", policy)
-    assert is_human_text("hello\nchain", policy)
+    assert not is_human_text("ST", policy)
+    assert not is_human_text("gm", policy)
+    assert not is_human_text("a" * 20, policy)
+    assert is_human_text("a" * 21, policy)
+    assert is_human_text("gm from b1ockk messradio", policy)
+    assert is_human_text("gm from b1ockk\nmessradio", policy)
 
 
 def test_inscriptions_and_json_protocols_fail() -> None:
@@ -21,7 +24,7 @@ def test_inscriptions_and_json_protocols_fail() -> None:
     assert not is_human_text(batch, policy)
     assert not is_human_text('{"p":"edmt","op":"emt-mint"}', policy)
     assert is_human_text("gm from b1ockk messradio", policy)
-    assert is_human_text("see the data today", policy)
+    assert is_human_text("see the data today on this chain", policy)
 
 
 def test_numbers_controls_and_bidi_fail() -> None:
@@ -47,7 +50,7 @@ def test_printable_ratio_boundary() -> None:
 
 
 def test_max_chars_is_inclusive() -> None:
-    policy = TextPolicy(max_chars=10)
+    policy = TextPolicy(min_chars=1, max_chars=10)
     assert is_human_text("a" * 10, policy)
     assert not is_human_text("a" * 11, policy)
 

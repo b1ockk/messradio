@@ -60,7 +60,7 @@ def test_cli_prints_cast_messages_and_ignores_normal_transactions() -> None:
         _cast(rpc, SENDER, "--data", data)
         _cast(rpc, RECIPIENT, "--value", "1ether")
         _cast(rpc, RECIPIENT, "transfer(address,uint256)", RECIPIENT, "1")
-        _cast(rpc, RECIPIENT, "post(string)", "hello abi")
+        _cast(rpc, RECIPIENT, "post(string)", "hello abi from b1ockk messradio")
 
         _wait_for(lambda: "".join(stdout).count("kind=") >= 2, 20, stderr, stdout)
         time.sleep(0.6)
@@ -69,7 +69,7 @@ def test_cli_prints_cast_messages_and_ignores_normal_transactions() -> None:
         assert "kind=plaintext" in printed
         assert "gm from b1ockk messradio" in printed
         assert "kind=abi_string" in printed
-        assert "hello abi" in printed
+        assert "hello abi from b1ockk messradio" in printed
         assert f"from={SENDER}" in printed
     finally:
         _stop(app)

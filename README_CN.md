@@ -59,10 +59,10 @@ messradio 用下面的数字实现这个定义。
 
 整段 `input` 必须是合法 UTF-8。
 去掉首尾空白后，长度至少是 `min_chars`。
-默认 `min_chars` 是 1。
+默认 `min_chars` 是 21。
+去掉空白后不超过 20 个字符的内容不打印，例如 `ST`。
 字母数量至少是 `min_letters`。
 默认 `min_letters` 是 1。
-`gm` 有 2 个字母，所以会命中。
 可打印字符占比必须大于或等于 `printable_ratio`。
 默认 `printable_ratio` 是 0.98。
 总长度必须小于或等于 `max_chars`。
@@ -77,8 +77,8 @@ NUL、C0 控制符、DEL、C1 控制符、双向文本控制符会直接失败�
 
 `cast from-utf8 "gm"` 的结果是 `0x676d`。
 这笔交易的 `input` 就是这两个字节。
-程序把它解码成 `gm`。
-收款地址没有代码时，输出 `kind=plaintext`。
+程序把它解码成 `gm`，然后因为不足 21 个字符而丢弃。
+`gm from b1ockk messradio` 有 24 个字符。收款地址没有代码时，输出 `kind=plaintext`。
 
 ### ABI 字符串消息 `abi_string`
 
@@ -90,7 +90,7 @@ body 长度必须等于 `64 + 对齐后的字节数`。
 收款人可以是合约。
 
 `post(string)` 的选择子是 `0x8ee93cf3`。
-`hello abi` 有 9 个字节，对齐后是 32 字节。
+`hello abi from b1ockk messradio` 有 31 个字节，对齐后是 32 字节。
 body 长度是 `64 + 32 = 96`。
 整段 `input` 长度是 `4 + 96 = 100`。
 这段调用会输出 `kind=abi_string`。
@@ -115,7 +115,7 @@ flowchart TD
 | 明文 `gm from b1ockk messradio` | `0x676d2066726f6d2062316f636b6b206d657373726164696f` | 打印 `plaintext` |
 | 转账 1 ETH | 空 | 不打印 |
 | `transfer(address,uint256)` | 68 字节，含大量 `0x00` | 不打印 |
-| `post(string) "hello abi"` | 100 字节，1 个字符串 | 打印 `abi_string` |
+| `post(string) "hello abi from b1ockk messradio"` | 100 字节，1 个字符串 | 打印 `abi_string` |
 | `foo(string,uint256)` | 第 1 个参数后面还有参数 | 不打印 |
 
 `transfer` 作为字符串解码时，eth-abi 抛出 `InvalidPointer`。
@@ -232,12 +232,12 @@ gm from b1ockk messradio
 
 ```bash
 cast send 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
-  "post(string)" "hello abi" \
+  "post(string)" "hello abi from b1ockk messradio" \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
   --rpc-url http://127.0.0.1:8545
 ```
 
-终端 2 再打印 1 条 `kind=abi_string`，正文是 `hello abi`。
+终端 2 再打印 1 条 `kind=abi_string`，正文是 `hello abi from b1ockk messradio`。
 
 下面两笔是普通交易。
 监听端没有新的 `kind=` 行。

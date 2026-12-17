@@ -9,12 +9,12 @@ from dataclasses import dataclass
 class TextPolicy:
     """Numeric limits for human-readable calldata.
 
-    ``min_letters`` defaults to 1 so a 2-letter memo such as ``gm`` matches.
+    ``min_chars`` defaults to 21, so a memo of 20 characters or fewer is skipped.
     ``printable_ratio`` defaults to 0.98.
     ``max_chars`` defaults to 32768.
     """
 
-    min_chars: int = 1
+    min_chars: int = 21
     min_letters: int = 1
     max_chars: int = 32768
     printable_ratio: float = 0.98

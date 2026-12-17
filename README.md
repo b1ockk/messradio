@@ -59,10 +59,10 @@ messradio implements that definition with the numbers below.
 
 The whole `input` must be valid UTF-8.
 After trimming, its length must be at least `min_chars`.
-The default `min_chars` is 1.
+The default `min_chars` is 21.
+A memo of 20 characters or fewer, such as `ST`, is skipped.
 The letter count must be at least `min_letters`.
 The default `min_letters` is 1.
-`gm` has 2 letters, so it matches.
 The printable share must be at least `printable_ratio`.
 The default `printable_ratio` is 0.98.
 The length must be at most `max_chars`.
@@ -77,8 +77,8 @@ A payload that is only a JSON object or array is skipped.
 
 `cast from-utf8 "gm"` returns `0x676d`.
 Those bytes are the transaction input.
-The watcher decodes them to `gm`.
-A recipient with code size 0 prints `kind=plaintext`.
+The watcher decodes them to `gm`, then skips the memo because it is shorter than 21 characters.
+`gm from b1ockk messradio` has 24 characters, so a recipient with code size 0 prints `kind=plaintext`.
 
 ### ABI string, kind `abi_string`
 
@@ -90,7 +90,7 @@ The text limits match the plaintext rules above.
 The recipient may be a contract.
 
 The selector for `post(string)` is `0x8ee93cf3`.
-`hello abi` is 9 bytes, which pads to 32 bytes.
+`hello abi from b1ockk messradio` is 31 bytes, which pads to 32 bytes.
 The body length is `64 + 32 = 96`.
 The full input length is `4 + 96 = 100`.
 That call prints `kind=abi_string`.
@@ -115,7 +115,7 @@ flowchart TD
 | Plaintext `gm from b1ockk messradio` | `0x676d2066726f6d2062316f636b6b206d657373726164696f` | print `plaintext` |
 | Transfer 1 ETH | empty | skip |
 | `transfer(address,uint256)` | 68 bytes, many `0x00` | skip |
-| `post(string) "hello abi"` | 100 bytes, 1 string | print `abi_string` |
+| `post(string) "hello abi from b1ockk messradio"` | 100 bytes, 1 string | print `abi_string` |
 | `foo(string,uint256)` | more arguments after the string | skip |
 
 Decoding `transfer` as a string raises `InvalidPointer`.
@@ -232,12 +232,12 @@ The recipient is Anvil account 1.
 
 ```bash
 cast send 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 \
-  "post(string)" "hello abi" \
+  "post(string)" "hello abi from b1ockk messradio" \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
   --rpc-url http://127.0.0.1:8545
 ```
 
-Terminal 2 prints one `kind=abi_string` line and the text `hello abi`.
+Terminal 2 prints one `kind=abi_string` line and the text `hello abi from b1ockk messradio`.
 
 These two transactions produce no `kind=` line.
 
