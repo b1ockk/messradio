@@ -12,6 +12,11 @@ def test_plaintext_memo_matches() -> None:
     assert PlaintextStrategy(POLICY).extract(tx) == "gm from b1ockk messradio"
 
 
+def test_plaintext_ignores_inscriptions() -> None:
+    payload = 'data:,{"p":"edmt","op":"emt-mint","tick":"enat"}'
+    assert PlaintextStrategy(POLICY).extract(make_tx(payload.encode())) is None
+
+
 def test_plaintext_ignores_empty_creation_and_abi() -> None:
     strategy = PlaintextStrategy(POLICY)
     assert strategy.extract(make_tx(b"")) is None

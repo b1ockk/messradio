@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from typing import Protocol, TextIO
@@ -15,6 +16,28 @@ from messradio.strategies import Detector
 logger = logging.getLogger(__name__)
 
 ReadyCallback = Callable[[str, int], None]
+Clock = Callable[[], float]
+HEIGHT_LOG_INTERVAL = 10.0
+
+
+class HeightGate:
+    """Log one chain height, then ignore that chain until the interval elapses.
+
+    The next new block after the quiet period is the one that is printed.
+    """
+
+    def __init__(self, interval: float = HEIGHT_LOG_INTERVAL, clock: Clock | None = None) -> None:
+        self._interval = interval
+        self._clock = time.monotonic if clock is None else clock
+        self._ready_at: dict[str, float] = {}
+
+    def observe(self, chain: str, height: int) -> None:
+        """Log ``height`` when this chain is out of cooldown."""
+        now = self._clock()
+        if now < self._ready_at.get(chain, 0.0):
+            return
+        self._ready_at[chain] = now + self._interval
+        logger.info("chain %s block %s", chain, height)
 
 
 class MessageSink(Protocol):
@@ -67,6 +90,8 @@ class Radio:
         reconnect_seconds: float,
         plaintext_requires_eoa: bool,
         seen_limit: int = 10_000,
+        height_interval: float = HEIGHT_LOG_INTERVAL,
+        clock: Clock | None = None,
     ) -> None:
         self._bindings = list(bindings)
         self._detector = detector
@@ -75,6 +100,7 @@ class Radio:
         self._plaintext_requires_eoa = plaintext_requires_eoa
         self._seen_limit = seen_limit
         self._seen: OrderedDict[str, None] = OrderedDict()
+        self._heights = HeightGate(interval=height_interval, clock=clock)
 
     async def run(self, stop: asyncio.Event, on_ready: ReadyCallback | None = None) -> None:
         """Follow every chain until ``stop`` is set.
@@ -132,12 +158,15 @@ class Radio:
         if head < cursor:
             return head
 
+        opened = cursor
         while cursor < head and (stop is None or not stop.is_set()):
             number = cursor + 1
             transactions = await client.get_block(number)
             for tx in transactions:
                 await self._emit_if_message(chain, client, tx)
             cursor = number
+        if cursor > opened:
+            self._heights.observe(chain.name, cursor)
         return cursor
 
     async def _run_chain(

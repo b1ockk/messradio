@@ -16,12 +16,15 @@ from messradio.client import Web3ChainClient
 from messradio.config import AppConfig, load_config
 from messradio.log import configure_logging, redact_secrets
 from messradio.radio import FanoutSink, MessageSink, Radio, StreamSink
+from messradio.revision import read_revision
 from messradio.strategies import build_detector
 from messradio.telegram import (
     PtbTelegramSender,
     TelegramSender,
     TelegramSettings,
     TelegramSink,
+    format_started,
+    format_stopped,
     telegram_settings_from_env,
 )
 
@@ -69,6 +72,16 @@ async def _run(config: AppConfig, telegram: TelegramSettings | None) -> None:
             sender = PtbTelegramSender.from_token(telegram)
             sinks.append(TelegramSink(sender))
             logger.info("telegram topic enabled")
+            revision = read_revision()
+            await _notify(
+                sender,
+                format_started(
+                    revision.branch,
+                    revision.commit,
+                    revision.message,
+                    [chain.name for chain, _client in bindings],
+                ),
+            )
 
         radio = Radio(
             bindings,
@@ -80,12 +93,21 @@ async def _run(config: AppConfig, telegram: TelegramSettings | None) -> None:
         await radio.run(stop, on_ready=_log_ready)
     finally:
         if sender is not None:
+            await _notify(sender, format_stopped())
             await sender.aclose()
         for client in clients:
             try:
                 await client.aclose()
             except Exception:
                 logger.exception("failed to close rpc")
+
+
+async def _notify(sender: TelegramSender, text: str) -> None:
+    """Send a status note. A Telegram error does not stop the watcher."""
+    try:
+        await sender.send(text)
+    except Exception:
+        logger.exception("telegram status send failed")
 
 
 def _log_ready(name: str, cursor: int) -> None:

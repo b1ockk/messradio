@@ -10,6 +10,20 @@ def test_short_memo_and_cjk_pass() -> None:
     assert is_human_text("hello\nchain", policy)
 
 
+def test_inscriptions_and_json_protocols_fail() -> None:
+    policy = TextPolicy()
+    mint = 'data:,{"p":"edmt","op":"emt-mint","tick":"enat","blk":"26650807","fee":"2019906"}'
+    batch = (
+        'data:,{"p":"edmt","op":"emt-batch-transfer","tick":"enat","items":'
+        '[{"amt":"1","to":"0x0000000000000000000000000000000000000000","src":"26650807"}]}'
+    )
+    assert not is_human_text(mint, policy)
+    assert not is_human_text(batch, policy)
+    assert not is_human_text('{"p":"edmt","op":"emt-mint"}', policy)
+    assert is_human_text("gm from b1ockk messradio", policy)
+    assert is_human_text("see the data today", policy)
+
+
 def test_numbers_controls_and_bidi_fail() -> None:
     policy = TextPolicy()
     assert not is_human_text("12345", policy)

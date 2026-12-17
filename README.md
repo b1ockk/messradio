@@ -72,6 +72,8 @@ Private-use characters do not count as printable.
 When `plaintext_requires_eoa` is true, the recipient code size must be 0.
 Contract creation has no recipient, so it is skipped.
 Input that has emoji and zero letters is skipped.
+Calldata that starts with `data:,` is an inscription, so it is skipped.
+A payload that is only a JSON object or array is skipped.
 
 `cast from-utf8 "gm"` returns `0x676d`.
 Those bytes are the transaction input.

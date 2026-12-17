@@ -1,7 +1,7 @@
 """Send detected memos to one Telegram forum topic."""
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -163,6 +163,26 @@ def _thread_from_env(thread: str) -> int | None:
         return int(thread)
     except ValueError as exc:
         raise ValueError("TELEGRAM_MESSAGE_THREAD_ID must be an integer") from exc
+
+
+def format_started(branch: str, commit: str, message: str, chains: Sequence[str]) -> str:
+    """Markdown notice sent when the watcher starts."""
+    body = message.strip() or "unknown"
+    if len(body) > 500:
+        body = body[:500] + "..."
+    chain_lines = "\n".join(f"• `{_escape_code(name)}`" for name in chains)
+    return (
+        "🚀 *messradio started*\n\n"
+        f"Branch: `{_escape_code(branch)}`\n"
+        f"Commit: `{_escape_code(commit)}`\n"
+        f"```\n{_escape_code(body)}\n```\n\n"
+        f"Chains:\n{chain_lines}"
+    )
+
+
+def format_stopped() -> str:
+    """Markdown notice sent when the watcher stops."""
+    return "🛑 *messradio stopped*"
 
 
 def format_telegram_parts(message: OnChainMessage, limit: int = TELEGRAM_TEXT_LIMIT) -> tuple[str, ...]:

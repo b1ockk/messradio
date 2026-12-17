@@ -1,5 +1,6 @@
 """Rules that decide whether a string is a human message."""
 
+import json
 import unicodedata
 from dataclasses import dataclass
 
@@ -36,11 +37,15 @@ def is_human_text(text: str, policy: TextPolicy) -> bool:
 
     NUL, C0, DEL, C1, and bidi overrides always fail.
     Private-use characters do not count as printable.
+    ``data:,`` inscriptions and JSON objects are protocol data, not memos.
     """
     # Drop empty and oversized payloads before the character scan.
     if not text or len(text) > policy.max_chars:
         return False
-    if len(text.strip()) < policy.min_chars:
+    stripped = text.strip()
+    if len(stripped) < policy.min_chars:
+        return False
+    if _is_protocol_payload(stripped):
         return False
 
     letters = 0
@@ -58,6 +63,19 @@ def is_human_text(text: str, policy: TextPolicy) -> bool:
     if letters < policy.min_letters:
         return False
     return printable / len(text) >= policy.printable_ratio
+
+
+def _is_protocol_payload(text: str) -> bool:
+    """Return True for inscription URIs and JSON protocol blobs."""
+    if text.lower().startswith("data:,"):
+        return True
+    if text[:1] not in "{[":
+        return False
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(value, (dict, list))
 
 
 def _is_forbidden(char: str) -> bool:

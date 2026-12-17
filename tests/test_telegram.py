@@ -12,6 +12,8 @@ from telegram.constants import ParseMode
 from messradio.telegram import (
     PtbTelegramSender,
     TelegramSink,
+    format_started,
+    format_stopped,
     format_telegram_parts,
     telegram_settings_from_env,
 )
@@ -60,6 +62,20 @@ def test_empty_topic_sends_to_the_general_chat() -> None:
     )
     assert settings is not None
     assert settings.message_thread_id is None
+
+
+def test_started_notice_lists_revision_and_chains() -> None:
+    text = format_started("main", "abc123", "fix. radio", ("ethereum", "arbitrum-sepolia"))
+    assert text.startswith("🚀 *messradio started*")
+    assert "Branch: `main`" in text
+    assert "Commit: `abc123`" in text
+    assert "```\nfix. radio\n```" in text
+    assert "• `ethereum`" in text
+    assert "• `arbitrum-sepolia`" in text
+
+
+def test_stopped_notice_is_a_short_line() -> None:
+    assert format_stopped() == "🛑 *messradio stopped*"
 
 
 def test_telegram_markdown_puts_the_memo_in_a_code_block() -> None:

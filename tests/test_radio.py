@@ -186,6 +186,35 @@ def test_one_chain_error_does_not_stop_the_other() -> None:
         log.setLevel(previous)
 
 
+def test_block_height_is_logged_once_per_cooldown(caplog) -> None:
+    async def scenario() -> None:
+        client = FakeChain()
+        sink = ListSink()
+        now = {"t": 0.0}
+        radio = Radio(
+            [(chain(), client)],
+            build_detector(("plaintext",), POLICY),
+            sink,
+            reconnect_seconds=0.05,
+            plaintext_requires_eoa=False,
+            height_interval=10,
+            clock=lambda: now["t"],
+        )
+        client.blocks[1] = (make_tx(b"one", tx_hash="0x" + "01" * 32, block_number=1),)
+        client.blocks[2] = (make_tx(b"two", tx_hash="0x" + "02" * 32, block_number=2),)
+        client.blocks[3] = (make_tx(b"three", tx_hash="0x" + "03" * 32, block_number=3),)
+        with caplog.at_level(logging.INFO, logger="messradio.radio"):
+            await radio.advance_to(chain(), client, 0, 1)
+            await radio.advance_to(chain(), client, 1, 2)
+            now["t"] = 10
+            await radio.advance_to(chain(), client, 2, 3)
+        assert [item.text for item in sink.items] == ["one", "two", "three"]
+
+    asyncio.run(scenario())
+    heights = [record.message for record in caplog.records if record.message.startswith("chain anvil block ")]
+    assert heights == ["chain anvil block 1", "chain anvil block 3"]
+
+
 class _BoomChain(FakeChain):
     """RPC client whose head lookup always fails."""
 
