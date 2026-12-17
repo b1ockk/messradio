@@ -137,6 +137,30 @@ flowchart LR
 - `radio.py` follows one subscription per chain. A lower head rewinds the cursor. One transaction hash is printed once.
 - `cli.py` reads TOML and writes messages to stdout.
 
+## Deploy
+
+Install [uv](https://docs.astral.sh/uv/) and [Foundry](https://book.getfoundry.sh/getting-started/installation) once.
+uv installs Python 3.12 from `.python-version` during sync.
+Foundry provides `anvil` and `cast`.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -L https://foundry.paradigm.xyz | bash
+foundryup
+```
+
+Clone the repo, install the locked dependencies, and copy the config.
+
+```bash
+git clone https://github.com/b1ockk/messradio.git
+cd messradio
+uv sync
+cp config.example.toml config.toml
+```
+
+`uv sync` reads `uv.lock` and creates `.venv`.
+Open 3 terminals in this directory, then follow Run.
+
 ## Config
 
 Copy the example file.
@@ -167,7 +191,6 @@ Wait for `chain anvil caught up at block` on stderr.
 Then send transactions from terminal 3.
 
 ```bash
-uv sync --python 3.12
 uv run messradio --config config.toml
 ```
 

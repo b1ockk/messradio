@@ -137,6 +137,30 @@ flowchart LR
 - `radio.py` 每条链维持 1 个订阅。区块高度回退时，游标回退。同一笔交易哈希只打印 1 次。
 - `cli.py` 读取 TOML，并把消息写到标准输出。
 
+## 从 0 部署
+
+先安装一次 [uv](https://docs.astral.sh/uv/) 和 [Foundry](https://book.getfoundry.sh/getting-started/installation)。
+`uv sync` 会按 `.python-version` 安装 Python 3.12。
+Foundry 提供 `anvil` 和 `cast`。
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -L https://foundry.paradigm.xyz | bash
+foundryup
+```
+
+克隆仓库，安装锁文件里的依赖，再复制配置。
+
+```bash
+git clone https://github.com/b1ockk/messradio.git
+cd messradio
+uv sync
+cp config.example.toml config.toml
+```
+
+`uv sync` 读取 `uv.lock`，并创建 `.venv`。
+在这个目录开 3 个终端，再按下面的启动步骤做。
+
 ## 配置
 
 复制示例配置即可。
@@ -167,7 +191,6 @@ anvil
 再去终端 3 发交易。
 
 ```bash
-uv sync --python 3.12
 uv run messradio --config config.toml
 ```
 
