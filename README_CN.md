@@ -156,9 +156,11 @@ git clone https://github.com/b1ockk/messradio.git
 cd messradio
 uv sync
 cp config.example.toml config.toml
+cp .env.example .env
 ```
 
 `uv sync` 读取 `uv.lock`，并创建 `.venv`。
+`.env` 留空时，消息只打印在终端。
 在这个目录开 3 个终端，再按下面的启动步骤做。
 
 ## 配置
@@ -176,6 +178,15 @@ cp config.example.toml config.toml
 示例里的 `reconnect_seconds` 是 1。
 代码默认值是 1 秒。
 这是 socket 断开后、再次连接前的等待时间。
+
+## Telegram
+
+把 `.env.example` 复制为 `.env`。
+填写 `TELEGRAM_NOTIFIER_BOT_TOKEN` 和 `TELEGRAM_CHAT_ID` 后，每条消息会发出去。
+填写 `TELEGRAM_MESSAGE_THREAD_ID` 则发到对应 topic。
+这一项留空则发到群的普通消息。
+token 和群 id 都留空则只在终端打印。
+发送失败只写日志。终端打印继续。
 
 ## 启动
 

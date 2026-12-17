@@ -40,6 +40,9 @@ def test_cli_prints_cast_messages_and_ignores_normal_transactions() -> None:
         stderr: list[str] = []
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
+        env["TELEGRAM_NOTIFIER_BOT_TOKEN"] = ""
+        env["TELEGRAM_CHAT_ID"] = ""
+        env["TELEGRAM_MESSAGE_THREAD_ID"] = ""
         app = _popen(
             [sys.executable, "-m", "messradio", "--config", str(config)],
             cwd=ROOT,

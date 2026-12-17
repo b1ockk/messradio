@@ -3,62 +3,84 @@
 import argparse
 import asyncio
 import logging
+import os
 import signal
 import sys
 import tomllib
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+from messradio.banner import print_banner
 from messradio.client import Web3ChainClient
 from messradio.config import AppConfig, load_config
-from messradio.radio import Radio, StreamSink
+from messradio.log import configure_logging, redact_secrets
+from messradio.radio import FanoutSink, MessageSink, Radio, StreamSink
 from messradio.strategies import build_detector
+from messradio.telegram import (
+    PtbTelegramSender,
+    TelegramSender,
+    TelegramSettings,
+    TelegramSink,
+    telegram_settings_from_env,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def main(argv: list[str] | None = None) -> None:
     """Load config, follow the configured chains, and print memos."""
+    load_dotenv()
     args = _parse_args(argv)
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-        stream=sys.stderr,
-    )
+    print_banner()
+    configure_logging()
     try:
         config = load_config(args.config)
+        telegram = telegram_settings_from_env(os.environ)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as exc:
-        print(f"config error: {exc}", file=sys.stderr)
+        print(f"config error: {redact_secrets(str(exc))}", file=sys.stderr)
         raise SystemExit(2) from exc
 
     try:
-        asyncio.run(_run(config))
+        asyncio.run(_run(config, telegram))
     except KeyboardInterrupt:
         return
 
 
-async def _run(config: AppConfig) -> None:
+async def _run(config: AppConfig, telegram: TelegramSettings | None) -> None:
     """Connect every chain and run until SIGINT or SIGTERM."""
     stop = asyncio.Event()
     _install_stop_signals(stop)
 
     clients: list[Web3ChainClient] = []
+    sender: TelegramSender | None = None
     try:
         bindings = []
         for chain in config.chains:
             client = Web3ChainClient.connect(chain.rpc_url)
             clients.append(client)
             bindings.append((chain, client))
-            logger.info("watching %s at %s", chain.name, chain.rpc_url)
+            logger.info("watching %s", chain.name)
+
+        sinks: list[MessageSink] = [StreamSink(sys.stdout)]
+        if telegram is None:
+            logger.info("telegram topic disabled")
+        else:
+            sender = PtbTelegramSender.from_token(telegram)
+            sinks.append(TelegramSink(sender))
+            logger.info("telegram topic enabled")
 
         radio = Radio(
             bindings,
             build_detector(config.strategies, config.policy),
-            StreamSink(sys.stdout),
+            FanoutSink(sinks),
             reconnect_seconds=config.reconnect_seconds,
             plaintext_requires_eoa=config.plaintext_requires_eoa,
         )
         await radio.run(stop, on_ready=_log_ready)
     finally:
+        if sender is not None:
+            await sender.aclose()
         for client in clients:
             try:
                 await client.aclose()

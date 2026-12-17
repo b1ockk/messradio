@@ -156,9 +156,11 @@ git clone https://github.com/b1ockk/messradio.git
 cd messradio
 uv sync
 cp config.example.toml config.toml
+cp .env.example .env
 ```
 
 `uv sync` reads `uv.lock` and creates `.venv`.
+Leave `.env` empty to print messages only in the terminal.
 Open 3 terminals in this directory, then follow Run.
 
 ## Config
@@ -176,6 +178,15 @@ Without `start_block`, only blocks after startup are read.
 `reconnect_seconds` in the example is 1.
 The code default is 1 second.
 That is the wait before a dropped websocket is opened again.
+
+## Telegram
+
+Copy `.env.example` to `.env`.
+Set `TELEGRAM_NOTIFIER_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to send each memo.
+Set `TELEGRAM_MESSAGE_THREAD_ID` to post into one forum topic.
+Leave that value empty to send to the group's general chat.
+Leave both token and chat id empty to print locally only.
+A send failure is logged. The watcher keeps printing locally.
 
 ## Run
 

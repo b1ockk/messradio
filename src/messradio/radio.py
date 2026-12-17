@@ -25,6 +25,18 @@ class MessageSink(Protocol):
         ...
 
 
+class FanoutSink:
+    """Deliver one memo to every child sink, in order."""
+
+    def __init__(self, sinks: list[MessageSink]) -> None:
+        self._sinks = list(sinks)
+
+    async def emit(self, message: OnChainMessage) -> None:
+        """Emit to each sink. The first failure stops the rest."""
+        for sink in self._sinks:
+            await sink.emit(message)
+
+
 class StreamSink:
     """Write each message to a text stream and flush it."""
 
