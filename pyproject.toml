@@ -1,0 +1,29 @@
+[project]
+name = "messradio"
+version = "0.1.0"
+description = "Watch EVM blocks and print on-chain text messages."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "web3>=7.0",
+]
+
+[project.scripts]
+messradio = "messradio.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["."]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/messradio"]

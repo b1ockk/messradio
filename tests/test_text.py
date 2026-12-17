@@ -1,0 +1,47 @@
+"""Tests for the human-text policy."""
+
+from messradio.text import TextPolicy, is_human_text
+
+
+def test_short_memo_and_cjk_pass() -> None:
+    policy = TextPolicy()
+    assert is_human_text("gm", policy)
+    assert is_human_text("链上消息", policy)
+    assert is_human_text("hello\nchain", policy)
+
+
+def test_numbers_controls_and_bidi_fail() -> None:
+    policy = TextPolicy()
+    assert not is_human_text("12345", policy)
+    assert not is_human_text("   \n", policy)
+    assert not is_human_text("hello\x00world", policy)
+    assert not is_human_text("hello\x01", policy)
+    assert not is_human_text("hello\u202e", policy)
+    assert not is_human_text("", policy)
+
+
+def test_min_chars_uses_stripped_length() -> None:
+    policy = TextPolicy(min_chars=2)
+    assert is_human_text("  ab  ", policy)
+    assert not is_human_text("  a  ", policy)
+
+
+def test_printable_ratio_boundary() -> None:
+    policy = TextPolicy(printable_ratio=0.98)
+    assert is_human_text("a" * 98 + "\ue000" * 2, policy)
+    assert not is_human_text("a" * 97 + "\ue000" * 3, policy)
+
+
+def test_max_chars_is_inclusive() -> None:
+    policy = TextPolicy(max_chars=10)
+    assert is_human_text("a" * 10, policy)
+    assert not is_human_text("a" * 11, policy)
+
+
+def test_policy_rejects_bad_limits() -> None:
+    try:
+        TextPolicy(min_chars=0)
+    except ValueError as exc:
+        assert "min_chars" in str(exc)
+    else:
+        raise AssertionError("expected ValueError")

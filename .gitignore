@@ -1,0 +1,17 @@
+/target
+
+.DS_Store
+
+/logs
+/data
+
+.env
+config.toml
+
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.egg-info/
+dist/
+

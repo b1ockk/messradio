@@ -1,0 +1,24 @@
+# Seconds to wait before opening the websocket again.
+reconnect_seconds = 1
+
+# Plaintext memos must be sent to an account with no contract code.
+plaintext_requires_eoa = true
+
+# Text rules. "gm" has 2 letters, so min_letters = 1 keeps it.
+min_chars = 1
+min_letters = 1
+max_chars = 32768
+printable_ratio = 0.98
+
+# First match wins. plaintext is raw UTF-8 input. abi_string is one ABI string.
+strategies = ["plaintext", "abi_string"]
+
+[[chains]]
+name = "anvil"
+rpc_url = "ws://127.0.0.1:8545"
+# start_block = 1
+
+# Copy the table to watch another chain.
+# [[chains]]
+# name = "ethereum"
+# rpc_url = "wss://ethereum.example/rpc"
