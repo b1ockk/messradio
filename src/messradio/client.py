@@ -13,6 +13,9 @@ from messradio.models import TransactionView
 
 logger = logging.getLogger(__name__)
 
+# websockets defaults to 1 MiB. A full Ethereum block can be larger than that.
+WS_MAX_MESSAGE_BYTES = 32 * 1024 * 1024
+
 
 class ChainClient(Protocol):
     """The websocket calls the follower needs from one chain."""
@@ -61,6 +64,15 @@ class Web3ChainClient:
     def connect(cls, rpc_url: str) -> "Web3ChainClient":
         """Build a client. The socket opens in ``subscribe_new_heads``."""
         return cls(rpc_url)
+
+    def _provider_for_url(self) -> WebSocketProvider:
+        """Build the provider. The socket stays closed until connect."""
+        return WebSocketProvider(
+            self._rpc_url,
+            websocket_kwargs={"max_size": WS_MAX_MESSAGE_BYTES},
+            max_connection_retries=1,
+            request_timeout=30,
+        )
 
     async def subscribe_new_heads(self) -> None:
         """Connect, then subscribe to ``newHeads``.
@@ -173,11 +185,7 @@ class Web3ChainClient:
             self._w3 = None
 
         # One attempt here. The follower owns the longer reconnect delay.
-        provider = WebSocketProvider(
-            self._rpc_url,
-            max_connection_retries=1,
-            request_timeout=30,
-        )
+        provider = self._provider_for_url()
         w3 = AsyncWeb3(provider)
         w3.middleware_onion.inject(ExtraDataToPOAMiddleware, layer=0)
         await provider.connect()
