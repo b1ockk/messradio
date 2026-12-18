@@ -13,6 +13,7 @@ from messradio.telegram import (
     PtbTelegramSender,
     TelegramSink,
     format_started,
+    is_telegram_noise,
     format_stopped,
     format_telegram_parts,
     telegram_settings_from_env,
@@ -127,10 +128,40 @@ def test_sink_sends_the_memo_text() -> None:
     async def scenario() -> None:
         sender = _RecordingSender()
         sink = TelegramSink(sender)
-        await sink.emit(_message("gm from b1ockk messradio"))
+        await sink.emit(_message("gm from b1ockk, messradio."))
         assert len(sender.texts) == 1
-        assert "```\ngm from b1ockk messradio\n```" in sender.texts[0]
+        assert "```\ngm from b1ockk, messradio.\n```" in sender.texts[0]
         assert "kind=" not in sender.texts[0]
+
+    asyncio.run(scenario())
+
+
+def test_sink_skips_noise_and_still_sends_a_sentence() -> None:
+    samples = (
+        "https://signalbound.art/.well-known/agents/4243.json",
+        "0052cbc39678c3c2b2e05d25e4866ac820e4c815af68c58290471240f6b32a5112ca12122084b08bec8499a07b6e77e1f6f68130b93adce566ea1aadba1478544c67aba010",
+        "=:THOR.RUJI:thor16xdvlzdp07hnsl4jd420arpnj0cyjs8d3x9c7c:168197799241/0/1:w1:20",
+        "ipfs://bafybeicb5qcn7ekk6pungdvno57fz7cgu7knkaojyfadaheaw5uw242n6i",
+        "We never ask for keys",
+        "Please read this. We never ask for keys.",
+    )
+    assert all(is_telegram_noise(sample) for sample in samples)
+    assert is_telegram_noise("Hello,world")
+    assert is_telegram_noise("See you.Later")
+    assert is_telegram_noise("Done.")
+    assert not is_telegram_noise("Hello, this is a real chain memo.")
+    assert not is_telegram_noise("See you. Later")
+    assert not is_telegram_noise("Hello,world. See the file.json later.")
+    assert not is_telegram_noise("这是一条链上消息，请查收。")
+
+    async def scenario() -> None:
+        sender = _RecordingSender()
+        sink = TelegramSink(sender)
+        for sample in samples:
+            await sink.emit(_message(sample))
+        await sink.emit(_message("Hello, this is a real chain memo."))
+        assert len(sender.texts) == 1
+        assert "Hello, this is a real chain memo." in sender.texts[0]
 
     asyncio.run(scenario())
 
@@ -138,7 +169,7 @@ def test_sink_sends_the_memo_text() -> None:
 def test_sink_logs_and_does_not_raise_when_send_fails() -> None:
     async def scenario() -> None:
         sink = TelegramSink(_BoomSender())
-        await sink.emit(_message("gm"))
+        await sink.emit(_message("Hello, chain."))
 
     logging.getLogger("messradio.telegram").setLevel(logging.CRITICAL)
     asyncio.run(scenario())
@@ -170,7 +201,7 @@ def test_fanout_delivers_to_each_sink() -> None:
         first = _RecordingSender()
         second = _RecordingSender()
         sink = FanoutSink([TelegramSink(first), TelegramSink(second)])
-        await sink.emit(_message("gm"))
+        await sink.emit(_message("Hello, chain."))
         assert first.texts and second.texts
 
     asyncio.run(scenario())

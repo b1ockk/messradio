@@ -1,6 +1,7 @@
 """Send detected memos to one Telegram forum topic."""
 
 import logging
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Protocol
@@ -17,6 +18,9 @@ CHAT_ENV = "TELEGRAM_CHAT_ID"
 THREAD_ENV = "TELEGRAM_MESSAGE_THREAD_ID"
 TELEGRAM_TEXT_LIMIT = 4000
 _HEADER = "💬 *Onchain message:*\n\n"
+_URL_ONLY = re.compile(r"https?://\S+", re.IGNORECASE)
+_ZH_SENTENCE_PUNCT = set("。，；")
+_SCAM_PHRASE = "we never ask for keys"
 _FENCE = 8
 _MD_SPECIAL = set("_*[]()~`>#+-=|{}.!")
 
@@ -77,7 +81,12 @@ class TelegramSink:
         self._sender = sender
 
     async def emit(self, message: OnChainMessage) -> None:
-        """Send the formatted memo, split at the Telegram size limit."""
+        """Send the formatted memo, split at the Telegram size limit.
+
+        Noise stays on the local printer and is not sent.
+        """
+        if is_telegram_noise(message.text):
+            return
         try:
             for part in format_telegram_parts(message):
                 await self._sender.send(part)
@@ -163,6 +172,47 @@ def _thread_from_env(thread: str) -> int | None:
         return int(thread)
     except ValueError as exc:
         raise ValueError("TELEGRAM_MESSAGE_THREAD_ID must be an integer") from exc
+
+
+def is_telegram_noise(text: str) -> bool:
+    """Return True when a memo should stay off Telegram.
+
+    A lone URL, an ``ipfs`` reference, the known scam sentence, and text
+    with no sentence punctuation are noise. English text is noise only when
+    every ``.``, ``,``, and ``;`` lacks a following space. One spaced mark
+    is enough. Chinese punctuation needs no space.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return True
+    if _is_only_url(stripped):
+        return True
+    folded = stripped.casefold()
+    if "ipfs" in folded or _SCAM_PHRASE in folded:
+        return True
+    return not _has_sentence_punctuation(stripped)
+
+
+def _is_only_url(text: str) -> bool:
+    """Return True when the whole memo is one http(s) URL."""
+    return _URL_ONLY.fullmatch(text.strip("\"'<>")) is not None
+
+
+def _has_sentence_punctuation(text: str) -> bool:
+    """Return True when the memo reads as a sentence.
+
+    Chinese marks count on their own. English marks fail only when none of
+    them is followed by a space.
+    """
+    for index, char in enumerate(text):
+        if char in _ZH_SENTENCE_PUNCT:
+            return True
+        if char not in ".,;":
+            continue
+        following = text[index + 1] if index + 1 < len(text) else ""
+        if following == " ":
+            return True
+    return False
 
 
 def format_started(branch: str, commit: str, message: str, chains: Sequence[str]) -> str:
