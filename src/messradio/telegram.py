@@ -21,7 +21,13 @@ _HEADER = "💬 *Onchain message:*\n\n"
 _URL_ONLY = re.compile(r"https?://\S+", re.IGNORECASE)
 _ZH_SENTENCE_PUNCT = set("。，；")
 _SCAM_PHRASE = "we never ask for keys"
-_KEYWORD_NOISE = ("foundforyou.eth", "foundinthepocket", "foundinpocket")
+_KEYWORD_NOISE = (
+    "foundforyou.eth",
+    "foundinthepocket",
+    "foundinpocket",
+    "notice6428",
+    "airdrop",
+)
 _FENCE = 8
 _MD_SPECIAL = set("_*[]()~`>#+-=|{}.!")
 
