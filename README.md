@@ -189,7 +189,7 @@ Set `TELEGRAM_MESSAGE_THREAD_ID` to post into one forum topic.
 Leave that value empty to send to the group's general chat.
 Leave both token and chat id empty to print locally only.
 A send failure is logged. The watcher keeps printing locally.
-A lone URL, text with no sentence punctuation, an `ipfs` reference, and `We never ask for keys` are printed locally and not sent.
+A lone URL, text with no sentence punctuation, an `ipfs` reference, `foundforyou.eth`, and `We never ask for keys` are printed locally and not sent.
 English text is skipped only when every period, comma, and semicolon lacks a following space.
 One mark with a space is enough. Chinese punctuation needs no space.
 
