@@ -145,6 +145,8 @@ def test_sink_skips_noise_and_still_sends_a_sentence() -> None:
         "We never ask for keys",
         "Please read this. We never ask for keys.",
         "Hello, visit FoundForYou.eth today.",
+        "Hello, foundinthepocket today.",
+        "Hello, Foundinpocket today.",
     )
     assert all(is_telegram_noise(sample) for sample in samples)
     assert is_telegram_noise("Hello,world")

@@ -21,7 +21,7 @@ _HEADER = "💬 *Onchain message:*\n\n"
 _URL_ONLY = re.compile(r"https?://\S+", re.IGNORECASE)
 _ZH_SENTENCE_PUNCT = set("。，；")
 _SCAM_PHRASE = "we never ask for keys"
-_ENS_NOISE = "foundforyou.eth"
+_KEYWORD_NOISE = ("foundforyou.eth", "foundinthepocket", "foundinpocket")
 _FENCE = 8
 _MD_SPECIAL = set("_*[]()~`>#+-=|{}.!")
 
@@ -178,7 +178,7 @@ def _thread_from_env(thread: str) -> int | None:
 def is_telegram_noise(text: str) -> bool:
     """Return True when a memo should stay off Telegram.
 
-    A lone URL, an ``ipfs`` reference, ``foundforyou.eth``, the known scam sentence, and text
+    A lone URL, an ``ipfs`` reference, the pocket keywords, the known scam sentence, and text
     with no sentence punctuation are noise. English text is noise only when
     every ``.``, ``,``, and ``;`` lacks a following space. One spaced mark
     is enough. Chinese punctuation needs no space.
@@ -189,7 +189,7 @@ def is_telegram_noise(text: str) -> bool:
     if _is_only_url(stripped):
         return True
     folded = stripped.casefold()
-    if "ipfs" in folded or _ENS_NOISE in folded or _SCAM_PHRASE in folded:
+    if "ipfs" in folded or _SCAM_PHRASE in folded or any(word in folded for word in _KEYWORD_NOISE):
         return True
     return not _has_sentence_punctuation(stripped)
 
